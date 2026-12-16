@@ -792,6 +792,16 @@ declare namespace Eps {
 		id?: number;
 
 		/**
+		 * 按订单排列的剩余会员区间
+		 */
+		storageTerms?: string;
+
+		/**
+		 * 终身会员容量 MB
+		 */
+		lifetimeMB?: number;
+
+		/**
 		 * 用户ID
 		 */
 		userId?: number;
@@ -1250,6 +1260,11 @@ declare namespace Eps {
 		 * 套餐类型
 		 */
 		planType?: number;
+
+		/**
+		 * 账号基础容量或扩容包增量 MB
+		 */
+		storageMB?: number;
 
 		/**
 		 * 会员天数（终身卡忽略）
@@ -1909,6 +1924,11 @@ declare namespace Eps {
 		 * 发生日期
 		 */
 		occurDate?: string;
+
+		/**
+		 * 照片和视频地址
+		 */
+		attachments?: string;
 
 		/**
 		 * 照片
@@ -3416,6 +3436,11 @@ declare namespace Eps {
 
 	interface MemberInfo {
 		/**
+		 * 查看账号用量和有效扩容订单
+		 */
+		storage(data?: any): Promise<any>;
+
+		/**
 		 * 撤销会员
 		 */
 		revoke(data?: any): Promise<any>;
@@ -3443,12 +3468,20 @@ declare namespace Eps {
 		/**
 		 * 权限标识
 		 */
-		permission: { revoke: string; grant: string; info: string; list: string; page: string };
+		permission: {
+			storage: string;
+			revoke: string;
+			grant: string;
+			info: string;
+			list: string;
+			page: string;
+		};
 
 		/**
 		 * 权限状态
 		 */
 		_permission: {
+			storage: boolean;
 			revoke: boolean;
 			grant: boolean;
 			info: boolean;

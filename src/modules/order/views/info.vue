@@ -62,6 +62,18 @@ const Table = useTable({
 		{ label: '订单编号', prop: 'orderNo', minWidth: 200 },
 		{ label: '用户', prop: 'userNickName', minWidth: 120, showOverflowTooltip: true },
 		{ label: '手机号', prop: 'userPhone', minWidth: 120 },
+		{
+			label: '订单类型',
+			prop: 'orderType',
+			width: 100,
+			formatter: (row: any) => ['会员', '商城', '空间扩容'][row.orderType]
+		},
+		{
+			label: '容量 (MB)',
+			prop: 'capacity',
+			width: 120,
+			formatter: (row: any) => row.payParams?.storageMB || '—'
+		},
 		{ label: '套餐', prop: 'productName', minWidth: 120 },
 		{
 			label: '实付(元)',
@@ -95,19 +107,35 @@ const Table = useTable({
 				const row = scope.row;
 				const buttons: any[] = [];
 				if (row.status === 0) {
-					buttons.push({ label: '关闭订单', type: 'warning', onClick: () => closeOrder(row) });
+					buttons.push({
+						label: '关闭订单',
+						type: 'warning',
+						onClick: () => closeOrder(row)
+					});
 				}
 				if (row.refundStatus === 1) {
 					buttons.push(
-						{ label: '通过退款', type: 'success', onClick: () => auditRefund(row, true) },
+						{
+							label: '通过退款',
+							type: 'success',
+							onClick: () => auditRefund(row, true)
+						},
 						{ label: '拒绝', type: 'danger', onClick: () => auditRefund(row, false) }
 					);
 				}
 				if (row.payMethod === 1 && row.refundStatus === 4) {
-					buttons.push({ label: '同步状态', type: 'primary', onClick: () => syncRefund(row) });
+					buttons.push({
+						label: '同步状态',
+						type: 'primary',
+						onClick: () => syncRefund(row)
+					});
 				}
 				if (row.payMethod === 1 && row.refundStatus === 5) {
-					buttons.push({ label: '重试退款', type: 'warning', onClick: () => retryRefund(row) });
+					buttons.push({
+						label: '重试退款',
+						type: 'warning',
+						onClick: () => retryRefund(row)
+					});
 				}
 				return buttons;
 			}
@@ -125,9 +153,13 @@ function isCancel(error: any) {
 
 async function closeOrder(row: any) {
 	try {
-		await ElMessageBox.confirm(`确认关闭订单 ${row.orderNo} 吗？关闭前会先向微信查单。`, '关闭订单', {
-			type: 'warning'
-		});
+		await ElMessageBox.confirm(
+			`确认关闭订单 ${row.orderNo} 吗？关闭前会先向微信查单。`,
+			'关闭订单',
+			{
+				type: 'warning'
+			}
+		);
 		await api.close({ id: row.id });
 		ElMessage.success('订单已关闭');
 		Crud.value?.refresh();

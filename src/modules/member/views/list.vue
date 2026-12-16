@@ -3,6 +3,7 @@
 		<cl-row>
 			<cl-refresh-btn />
 			<el-button type="primary" @click="grant()">发放会员</el-button>
+			<el-button @click="inspectSpace()">查询账号空间</el-button>
 			<cl-filter label="终身">
 				<cl-select prop="isLifetime" :options="yesNo" />
 			</cl-filter>
@@ -79,13 +80,22 @@ const Table = useTable({
 		{ label: '更新时间', prop: 'updateTime', minWidth: 170, sortable: 'desc' },
 		{
 			type: 'op',
-			width: 200,
+			width: 245,
 			buttons({ scope }: any) {
 				const buttons: any[] = [
+					{
+						label: '空间',
+						type: 'primary',
+						onClick: () => inspectSpace(scope.row.userId)
+					},
 					{ label: '延期', type: 'primary', onClick: () => grant(scope.row) }
 				];
 				if (isActive(scope.row)) {
-					buttons.push({ label: '撤销', type: 'danger', onClick: () => revoke(scope.row) });
+					buttons.push({
+						label: '撤销',
+						type: 'danger',
+						onClick: () => revoke(scope.row)
+					});
 				}
 				return buttons;
 			}
@@ -99,11 +109,39 @@ const Crud = useCrud({ service: service.member.info }, app => {
 
 const Form = useForm();
 
+async function inspectSpace(id?: number) {
+	try {
+		const userId =
+			id ||
+			Number(
+				(
+					await ElMessageBox.prompt('输入用户 ID，支持免费用户', '查询账号空间', {
+						inputPattern: /^[1-9]\d*$/,
+						inputErrorMessage: '请输入用户 ID'
+					})
+				).value
+			);
+		const q = await api.storage({ userId });
+		const mb = (n: number) => Number((n / 1000000).toFixed(2)) + ' MB';
+		const lines = [
+			'已用 ' + mb(q.usedBytes) + ' / ' + mb(q.totalBytes),
+			'预留 ' + mb(q.reservedBytes) + '，可用 ' + mb(q.availableBytes),
+			'基础容量 ' + q.base.mb + ' MB，扩容 ' + q.extraMB + ' MB',
+			...q.packs.map(
+				(p: any) =>
+					'订单 #' + p.orderId + ' · ' + p.storageMB + ' MB · ' + p.expireTime + ' 到期'
+			)
+		];
+		await ElMessageBox.alert(lines.join('　/　'), '账号空间 · ' + userId);
+	} catch (e: any) {
+		if (e?.message) ElMessage.error(e.message);
+	}
+}
 function grant(row?: any) {
 	Form.value?.open({
 		title: row ? `延期会员：${row.nickName || row.phone || row.userId}` : '发放会员',
 		width: '560px',
-		form: { userId: row?.userId, lifetime: false, days: 31 },
+		form: { userId: row?.userId, lifetime: false, planType: 0, days: 31 },
 		items: [
 			{
 				label: '用户',
@@ -116,6 +154,18 @@ function grant(row?: any) {
 				label: '终身会员',
 				prop: 'lifetime',
 				component: { name: 'el-switch' }
+			},
+			{
+				label: '空间档位',
+				prop: 'planType',
+				hidden: ({ scope }: any) => scope.lifetime,
+				component: {
+					name: 'el-radio-group',
+					options: [
+						{ label: '月卡', value: 0 },
+						{ label: '年卡', value: 1 }
+					]
+				}
 			},
 			{
 				label: '天数',
@@ -139,6 +189,7 @@ function grant(row?: any) {
 					await api.grant({
 						userId: data.userId,
 						lifetime: !!data.lifetime,
+						planType: data.planType,
 						days: data.lifetime ? undefined : data.days,
 						remark: data.remark
 					});

@@ -35,7 +35,8 @@ const { service } = useCool();
 const planTypes = [
 	{ label: '月卡', value: 0, type: 'info' },
 	{ label: '年卡', value: 1, type: 'success' },
-	{ label: '终身', value: 2, type: 'warning' }
+	{ label: '终身', value: 2, type: 'warning' },
+	{ label: '空间扩容', value: 3, type: 'primary' }
 ];
 
 const PRICE_FIELDS = ['originalPrice', 'sellPrice', 'firstPrice'];
@@ -52,15 +53,33 @@ const Table = useTable({
 		{ prop: 'planType', label: '类型', width: 90, dict: planTypes },
 		{
 			prop: 'durationDays',
-			label: '会员天数',
+			label: '有效天数',
 			width: 100,
 			align: 'center',
 			formatter: (row: any) => (row.planType === 2 ? '终身' : row.durationDays)
 		},
+		{
+			prop: 'storageMB',
+			label: '容量 (MB)',
+			width: 125,
+			formatter: (row: any) => (row.planType === 3 ? '+' : '') + row.storageMB
+		},
 		{ prop: 'subtitle', label: '副标题', minWidth: 140, showOverflowTooltip: true },
 		{ prop: 'tagContent', label: '角标', width: 100 },
-		{ prop: 'originalPrice', label: '划线价(元)', width: 110, align: 'right', formatter: (row: any) => formatYuan(row.originalPrice) },
-		{ prop: 'sellPrice', label: '售价(元)', width: 100, align: 'right', formatter: (row: any) => formatYuan(row.sellPrice) },
+		{
+			prop: 'originalPrice',
+			label: '划线价(元)',
+			width: 110,
+			align: 'right',
+			formatter: (row: any) => formatYuan(row.originalPrice)
+		},
+		{
+			prop: 'sellPrice',
+			label: '售价(元)',
+			width: 100,
+			align: 'right',
+			formatter: (row: any) => formatYuan(row.sellPrice)
+		},
 		{
 			prop: 'firstPrice',
 			label: '首年价(元)',
@@ -90,7 +109,10 @@ const Upsert = useUpsert({
 			label: '套餐名称',
 			required: true,
 			span: 12,
-			component: { name: 'el-input', props: { placeholder: '例：Plus 年卡', clearable: true } }
+			component: {
+				name: 'el-input',
+				props: { placeholder: '例：Plus 年卡', clearable: true }
+			}
 		},
 		{
 			prop: 'planType',
@@ -102,7 +124,7 @@ const Upsert = useUpsert({
 		},
 		{
 			prop: 'durationDays',
-			label: '会员天数',
+			label: '有效天数',
 			span: 12,
 			value: 31,
 			component: {
@@ -111,10 +133,23 @@ const Upsert = useUpsert({
 			}
 		},
 		{
+			prop: 'storageMB',
+			label: '空间 (MB)',
+			required: true,
+			span: 12,
+			component: {
+				name: 'el-input-number',
+				props: { min: 1, max: 10000000, precision: 0, placeholder: '1 GB = 1000 MB' }
+			}
+		},
+		{
 			prop: 'subtitle',
 			label: '副标题',
 			span: 12,
-			component: { name: 'el-input', props: { placeholder: '例：首年 15 元', clearable: true } }
+			component: {
+				name: 'el-input',
+				props: { placeholder: '例：首年 15 元', clearable: true }
+			}
 		},
 		{
 			prop: 'tagContent',
@@ -126,7 +161,10 @@ const Upsert = useUpsert({
 			prop: 'tagBackgroundColor',
 			label: '角标背景色',
 			span: 12,
-			component: { name: 'el-color-picker', props: { predefine: ['#F5A524', '#329E6B', '#E55252'] } }
+			component: {
+				name: 'el-color-picker',
+				props: { predefine: ['#F5A524', '#329E6B', '#E55252'] }
+			}
 		},
 		{
 			prop: 'originalPrice',
@@ -181,6 +219,7 @@ const Upsert = useUpsert({
 		centsToYuanFields(data, PRICE_FIELDS);
 	},
 	onSubmit(data, { next }) {
+		if (data.planType !== 1) data.firstPrice = 0;
 		next(yuanToCentsFields(data, PRICE_FIELDS));
 	}
 });
