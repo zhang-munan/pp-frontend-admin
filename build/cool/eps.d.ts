@@ -1720,6 +1720,11 @@ declare namespace Eps {
 		scientificName?: string;
 
 		/**
+		 * 品种配图 URL
+		 */
+		imageUrl?: string;
+
+		/**
 		 * 浇水周期（天）
 		 */
 		waterCycleDays?: number;

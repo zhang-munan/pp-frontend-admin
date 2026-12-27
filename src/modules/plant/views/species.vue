@@ -81,6 +81,7 @@ const Table = useTable({
 		{ type: 'selection' },
 		{ label: 'ID', prop: 'id', width: 70 },
 		{ label: '品种名', prop: 'name', minWidth: 110 },
+		{ label: '图片', prop: 'imageUrl', width: 80, component: { name: 'cl-image' } },
 		{ label: '别名', prop: 'alias', minWidth: 120, showOverflowTooltip: true },
 		{ label: '学名', prop: 'scientificName', minWidth: 140, showOverflowTooltip: true },
 		{ label: '浇水(天)', prop: 'waterCycleDays', width: 85 },
@@ -127,6 +128,19 @@ const Upsert = useUpsert({
 		{ prop: 'name', label: '品种名', required: true, component: { name: 'el-input', props: { maxlength: 100 } } },
 		{ prop: 'alias', label: '别名', component: { name: 'el-input', props: { placeholder: '逗号分隔' } } },
 		{ prop: 'scientificName', label: '学名', component: { name: 'el-input' } },
+		{
+			prop: 'imageUrl',
+			label: '品种图片',
+			component: {
+				name: 'cl-upload',
+				props: {
+					type: 'image',
+					accept: 'image/jpeg,image/png,image/webp',
+					limitSize: 5,
+					prefixPath: 'maoyu/plants'
+				}
+			}
+		},
 		{
 			prop: 'waterCycleDays',
 			label: '浇水周期',
@@ -183,12 +197,21 @@ const Upsert = useUpsert({
 		}
 	},
 	onSubmit(data: any, { next }: any) {
-		const { summer, winter, ...rest } = data;
-		next({
+		const { id, summer, winter, imageUrl, ...rest } = data;
+		if (imageUrl !== undefined && imageUrl !== null) {
+			const value = String(imageUrl).trim();
+			if (value && (!/^https:\/\//i.test(value) || value.length > 1024)) {
+				return ElMessage.warning('请上传线上图片，或填写有效的 HTTPS 图片地址');
+			}
+		}
+		const payload = {
 			...rest,
-			source: rest.id ? rest.source : 1,
+			source: id ? rest.source : 1,
 			seasonAdjust: summer || winter ? JSON.stringify({ summer, winter }) : null
-		});
+		};
+		// 新建时上游已经过滤空字段；编辑时须显式传 null 才能清除旧图。
+		if (id) Object.assign(payload, { id, imageUrl: imageUrl === undefined ? null : imageUrl?.trim() || null });
+		next(payload);
 	}
 });
 

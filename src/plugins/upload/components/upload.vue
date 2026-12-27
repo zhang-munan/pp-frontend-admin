@@ -437,40 +437,36 @@ function upload(file: File) {
 	});
 }
 
-// 监听绑定值
+// 同一张图片重新上传或清空后再次选原文件，需要重新建立预览和 uid，不能沿用旧 URL。
 watch(
-	() => props.modelValue,
-	(val: any[] | string) => {
+	() => [props.modelValue, props.disabled],
+	([val, disabled]: [any, boolean], previous?: [any, boolean]) => {
 		if (check()) {
-			return false;
+			return;
 		}
 
-		const urls = (isArray(val) ? val : [val]).filter(Boolean);
+		const oldVal = previous?.[0];
+		const wasDisabled = Boolean(previous?.[1]);
+		const urls: string[] = (isArray(val) ? val : [val]).filter(Boolean);
+		const previousUrls: string[] = (isArray(oldVal) ? oldVal : [oldVal]).filter(Boolean);
+		const sameUrls = !!previous && !disabled && !wasDisabled && urls.length === previousUrls.length &&
+			urls.every((url, index) => url === previousUrls[index]);
 
 		list.value = urls
-			.map((url, index) => {
-				const old = list.value[index] || {};
+			.map((url: string, index: number) => {
+				const old = sameUrls ? list.value[index] || {} : {};
+				const uid = old.uid || uuid();
+				const preload = old.url === url ? old.preload : '';
+				// 不再预览已经替换或移除的上传对象；已落盘的对象本身不会删除或覆盖。
+				if (preload && preload !== url && preload.startsWith('blob:') && typeof URL !== 'undefined') {
+					URL.revokeObjectURL(preload);
+				}
 
-				return assign(
-					{
-						progress: 100,
-						uid: uuid()
-					},
-					old,
-					{
-						type: getType(url),
-						url,
-						preload: old.url == url ? old.preload : url // 防止重复预览
-					}
-				);
+				return assign({ progress: 100, uid }, old, { type: getType(url), url, preload: preload || url });
 			})
-			.filter((_, i) => {
-				return props.multiple ? true : i == 0;
-			});
+			.filter((_: Upload.Item, i: number) => props.multiple || i === 0);
 	},
-	{
-		immediate: true
-	}
+	{ immediate: true }
 );
 
 // 导出
