@@ -26,6 +26,7 @@ defineOptions({
 	name: 'order-product'
 });
 
+import { ElMessage } from 'element-plus';
 import { useCool } from '/@/cool';
 import { useCrud, useTable, useUpsert, useSearch } from '@cool-vue/crud';
 import { centsToYuanFields, formatYuan, yuanToCentsFields } from '../utils/money';
@@ -129,7 +130,7 @@ const Upsert = useUpsert({
 			value: 31,
 			component: {
 				name: 'el-input-number',
-				props: { min: 0, max: 36500, placeholder: '终身卡可填 0' }
+				props: { min: 0, max: 36500, precision: 0, placeholder: '终身卡填 0，扩容包填 365' }
 			}
 		},
 		{
@@ -218,7 +219,11 @@ const Upsert = useUpsert({
 	onOpened(data) {
 		centsToYuanFields(data, PRICE_FIELDS);
 	},
-	onSubmit(data, { next }) {
+	onSubmit(data, { next, done }) {
+		if (data.planType === 3 && data.status === 1 && data.durationDays !== 365) {
+			ElMessage.warning('空间扩容包仅支持年包，请将有效天数设为 365');
+			return done();
+		}
 		if (data.planType !== 1) data.firstPrice = 0;
 		next(yuanToCentsFields(data, PRICE_FIELDS));
 	}
